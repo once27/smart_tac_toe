@@ -1,4 +1,4 @@
-from board import TicTacToeBoard, GameResult
+from game.board import TicTacToeBoard, GameResult
 
 b = TicTacToeBoard()
 b.make_move(0)
