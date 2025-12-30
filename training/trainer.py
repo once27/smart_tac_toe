@@ -65,9 +65,7 @@ class Trainer:
         value_pred,
         value_target
     ):
-        # -------------------------------
-        # POLICY LOSS (SAFE)
-        # -------------------------------
+        # policy loss
         legal_mask = (board == 0).float()
         legal_counts = legal_mask.sum(dim=1)
 
@@ -87,9 +85,7 @@ class Trainer:
         else:
             policy_loss = torch.tensor(0.0, device=self.device)
 
-        # -------------------------------
-        # VALUE LOSS (SAFE)
-        # -------------------------------
+        # value loss
         value_loss = F.mse_loss(value_pred, value_target)
 
         return policy_loss, value_loss
@@ -118,9 +114,7 @@ def main():
         train_p, train_v = trainer.train_epoch(train_loader)
         print(f"Train | Policy Loss: {train_p:.4f} | Value Loss: {train_v:.4f}")
 
-        # -------------------------------
-        # VALIDATION (reuse SAME logic)
-        # -------------------------------
+        # validation
         model.eval()
         val_policy = 0.0
         val_value = 0.0
