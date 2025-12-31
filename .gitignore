@@ -1,2 +1,8 @@
 __pycache__/
 logs
+model.pt
+model_best.pt
+verify.py
+debug.py
+o_test.py
+full_gameas_o.py

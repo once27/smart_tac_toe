@@ -4,59 +4,53 @@ import torch.nn.functional as F
 
 
 class TicTacToeLoss(nn.Module):
-    """
-    Combined Policy + Value loss for Tic Tac Toe Transformer.
 
-    - Policy loss is computed ONLY on non-terminal states
-    - Illegal moves are masked out
-    - Targets are renormalized safely
-    """
 
-    def __init__(self, policy_weight: float = 1.0, value_weight: float = 1.0):
+    def __init__(self, policy_weight=1.0, value_weight=1.0):
         super().__init__()
         self.policy_weight = policy_weight
         self.value_weight = value_weight
 
     def forward(
         self,
-        policy_logits: torch.Tensor,   
-        policy_target: torch.Tensor,   
-        value_pred: torch.Tensor,      
-        value_target: torch.Tensor,    
-        board_state: torch.Tensor      
+        policy_logits,
+        policy_target,
+        value_pred,
+        value_target,
+        board_state
     ):
         device = policy_logits.device
 
-        # masking
-        legal_mask = (board_state == 0).float()        
-        legal_counts = legal_mask.sum(dim=1)           
+        # VALUE LOSS (always valid)
+        value_loss = F.mse_loss(value_pred, value_target)
 
-        # policy loss
-        policy_loss = torch.tensor(0.0, device=device)
+        # POLICY LOSS 
+        legal_mask = (board_state == 0)
 
-        non_terminal_mask = legal_counts > 0
+        # mask targets & logits
+        masked_targets = policy_target * legal_mask
+        masked_logits = policy_logits.masked_fill(~legal_mask, -1e9)
 
-        if non_terminal_mask.any():
-            logits = policy_logits[non_terminal_mask]
-            targets = policy_target[non_terminal_mask]
-            mask = legal_mask[non_terminal_mask]
+        # sum of target mass per sample
+        target_mass = masked_targets.sum(dim=1)
 
-            # log softmax
+        # only samples with supervision
+        valid = target_mass > 0
+
+        if not valid.any():
+            #  explicitly zero policy loss
+            policy_loss = torch.zeros((), device=device)
+        else:
+            targets = masked_targets[valid]
+            logits = masked_logits[valid]
+
+            targets = targets / targets.sum(dim=1, keepdim=True)
             log_probs = F.log_softmax(logits, dim=-1)
-
-            # mask illegal moves
-            log_probs = log_probs * mask
-            targets = targets * mask
-
-            # renormalize targets 
-            targets = targets / (targets.sum(dim=1, keepdim=True) + 1e-8)
 
             policy_loss = -(targets * log_probs).sum(dim=1).mean()
 
-        # value loss
-        value_loss = F.mse_loss(value_pred, value_target)
+        # TOTAL LOSS
 
-        # total loss
         total_loss = (
             self.policy_weight * policy_loss +
             self.value_weight * value_loss
