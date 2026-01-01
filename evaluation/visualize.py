@@ -1,36 +1,64 @@
 import torch
+import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-import numpy as np
-from game.board import TicTacToeBoard
 
-def plot_attention_weights(model, board_state: np.ndarray, layer_idx=0, head_idx=0):
+from models.transformer import TicTacToeTransformer
+from game.board import TicTacToeBoard, Player
+from config.model_config import create_model, BEST_MODEL_PATH
+
+
+def visualize_attention(board_state, layer=0, head=0):
     """
-    Visualizes what part of the board the Transformer is 'looking at'.
+    Visualize attention for a single board state.
     """
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    # Load model
+    model = create_model()
+    checkpoint = torch.load(BEST_MODEL_PATH, map_location=device, weights_only=True)
+    model.load_state_dict(checkpoint['model_state_dict'])
+    model.to(device)
     model.eval()
-    state_tensor = torch.tensor(board_state, dtype=torch.long).unsqueeze(0)
-    
-    # We need to modify forward() to return attention weights
-    output = model(state_tensor, return_attention=True)
-    # Shape: (batch, heads, seq, seq)
-    attn = output['attention'][layer_idx][0, head_idx].detach().cpu().numpy()
-    
-    plt.figure(figsize=(8, 6))
-    labels = [f"Pos {i}" for i in range(9)]
-    sns.heatmap(attn, annot=True, xticklabels=labels, yticklabels=labels, cmap="viridis")
-    plt.title(f"Attention Map: Layer {layer_idx}, Head {head_idx}")
-    plt.xlabel("Key (What is being looked at)")
-    plt.ylabel("Query (Which square is looking)")
-    plt.savefig("attention_heatmap.png")
-    plt.close()
 
-def plot_policy_probs(logits: torch.Tensor, board_state: np.ndarray):
-    """Visualizes the probability the model assigns to each move."""
-    probs = torch.softmax(logits, dim=-1).detach().cpu().numpy().reshape(3, 3)
-    
-    plt.figure(figsize=(5, 5))
-    sns.heatmap(probs, annot=True, fmt=".2f", cmap="Blues", cbar=False)
-    plt.title("Model Policy (Move Probabilities)")
-    plt.savefig("policy_visualization.png")
-    plt.close()
+    # Prepare input
+    state = torch.tensor(board_state, dtype=torch.long, device=device).unsqueeze(0)
+
+    with torch.no_grad():
+        out = model(state, return_attention=True)
+
+    # attention[layer] shape: (batch, heads, 9, 9)
+    attn = out["attention"][layer][0, head].cpu().numpy()
+
+    # Plot
+    plt.figure(figsize=(7, 6))
+    sns.heatmap(
+        attn,
+        annot=True,
+        fmt=".2f",
+        cmap="Blues",
+        square=True,
+        xticklabels=range(9),
+        yticklabels=range(9)
+    )
+
+    plt.title(f"Attention Map — Layer {layer}, Head {head}")
+    plt.xlabel("Key Position")
+    plt.ylabel("Query Position")
+    plt.tight_layout()
+    plt.show()
+
+
+if __name__ == "__main__":
+    # Example board (canonical: model is X)
+    # X | O | .
+    # . | X | .
+    # O | . | .
+    board = np.array([
+        1, 2, 0,
+        0, 1, 0,
+        2, 0, 0
+    ], dtype=np.int64)
+
+    visualize_attention(board)
