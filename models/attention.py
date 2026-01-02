@@ -16,9 +16,9 @@ class ScaledDotProductAttention(nn.Module):
 
     def forward(
         self,
-        query: torch.Tensor,   # (batch, heads, seq_len, d_k)
-        key: torch.Tensor,     # (batch, heads, seq_len, d_k)
-        value: torch.Tensor,   # (batch, heads, seq_len, d_v)
+        query: torch.Tensor,   
+        key: torch.Tensor,     
+        value: torch.Tensor,   
         mask: Optional[torch.Tensor] = None
     ) -> Tuple[torch.Tensor, torch.Tensor]:
 
@@ -72,7 +72,7 @@ class MultiHeadAttention(nn.Module):
 
     def forward(
         self,
-        query: torch.Tensor,  # (batch, seq_len, d_model)
+        query: torch.Tensor,  
         key: torch.Tensor,
         value: torch.Tensor,
         mask: Optional[torch.Tensor] = None

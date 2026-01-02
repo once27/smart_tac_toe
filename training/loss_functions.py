@@ -1,10 +1,5 @@
 """
-Loss functions - FIXED to prevent NaN
-
-Key fixes:
-1. Handle empty policy targets gracefully
-2. Normalize targets before computing loss
-3. Add numerical stability
+Loss functions 
 """
 
 import torch
@@ -41,14 +36,10 @@ class TicTacToeLoss(nn.Module):
         device = policy_logits.device
         batch_size = policy_logits.size(0)
 
-        # ============================================================
         # VALUE LOSS (always valid)
-        # ============================================================
         value_loss = F.mse_loss(value_pred, value_target)
 
-        # ============================================================
-        # POLICY LOSS (requires careful handling)
-        # ============================================================
+        # POLICY LOSS 
         
         # Only consider legal moves
         legal_mask = (board_state == 0)  # (batch, 9)
@@ -76,9 +67,7 @@ class TicTacToeLoss(nn.Module):
             # Cross-entropy: -sum(target * log_prob)
             policy_loss = -(normalized_targets * log_probs).sum(dim=-1).mean()
 
-        # ============================================================
         # COMBINED LOSS
-        # ============================================================
         total_loss = (
             self.policy_weight * policy_loss +
             self.value_weight * value_loss
@@ -86,6 +75,6 @@ class TicTacToeLoss(nn.Module):
 
         return {
             "total_loss": total_loss,
-            "policy_loss": policy_loss.detach(),  # For logging
+            "policy_loss": policy_loss.detach(),  
             "value_loss": value_loss.detach()
         }

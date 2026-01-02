@@ -1,10 +1,5 @@
 """
 Main training script - FIXED VERSION
-
-Usage:
-    python main.py                    # Train from scratch
-    python main.py --resume          # Resume from checkpoint
-    python main.py --epochs 50       # Custom number of epochs
 """
 
 import os
@@ -45,9 +40,7 @@ def main():
     Path("checkpoints").mkdir(exist_ok=True)
     Path("data").mkdir(exist_ok=True)
 
-    # ============================================================
     # STEP 1: GENERATE OR LOAD DATA
-    # ============================================================
     
     data_path = "data/training_data.npz"
     
@@ -76,10 +69,7 @@ def main():
     
     print()
 
-    # ============================================================
     # STEP 2: CREATE DATALOADERS
-    # ============================================================
-    
     print("="*70)
     print("STEP 2: CREATING DATALOADERS")
     print("="*70)
@@ -95,10 +85,8 @@ def main():
     print(f"✓ Batch size: {TRAINING_CONFIG['batch_size']}")
     print()
 
-    # ============================================================
-    # STEP 3: CREATE MODEL
-    # ============================================================
-    
+    # STEP 3: CREATE MODEL  
+
     print("="*70)
     print("STEP 3: INITIALIZING MODEL")
     print("="*70)
@@ -115,10 +103,8 @@ def main():
     print(f"    - Attention heads: {model.blocks[0].attention.n_heads}")
     print()
 
-    # ============================================================
     # STEP 4: CREATE TRAINER
-    # ============================================================
-    
+
     print("="*70)
     print("STEP 4: INITIALIZING TRAINER")
     print("="*70)
@@ -143,10 +129,8 @@ def main():
     print(f"✓ Value weight: {TRAINING_CONFIG['value_weight']}")
     print()
 
-    # ============================================================
     # STEP 5: EVAL ONLY MODE
-    # ============================================================
-    
+
     if args.eval_only:
         print("="*70)
         print("EVALUATION MODE")
@@ -160,9 +144,7 @@ def main():
         trainer.evaluate_vs_minimax(num_games=100)
         return
 
-    # ============================================================
     # STEP 6: TRAINING LOOP
-    # ============================================================
     
     print("="*70)
     print("STEP 5: TRAINING")
@@ -197,11 +179,10 @@ def main():
                 consecutive_perfect_evals += 1
                 print(f"\n✓ Perfect evaluation #{consecutive_perfect_evals}")
                 
-                # DISABLED: Early stopping - let it train full epochs for better generalization
-                # The model can pass evaluation but still have edge case bugs
+                # Early stopping - let it train full epochs for better generalization
                 # if consecutive_perfect_evals >= 3:
                 #     print("\n" + "="*70)
-                #     print("🎉 CONSISTENT PERFECT PLAY ACHIEVED!")
+                #     print(" CONSISTENT PERFECT PLAY ACHIEVED!")
                 #     print("="*70)
                 #     print("Model has 3 consecutive perfect evaluations (600 games).")
                 #     print("Training complete!")
@@ -213,9 +194,7 @@ def main():
         if epoch % 10 == 0:
             trainer.save_checkpoint("checkpoints/latest.pt")
     
-    # ============================================================
     # FINAL EVALUATION
-    # ============================================================
     
     print("\n" + "="*70)
     print("FINAL EVALUATION")

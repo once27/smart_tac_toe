@@ -1,11 +1,5 @@
 """
-Transformer model for Tic Tac Toe - FIXED VERSION
-
-Key fixes:
-1. Better initialization
-2. Stronger policy head
-3. Proper illegal move masking
-4. Temperature-controlled sampling
+Transformer model for Tic Tac Toe 
 """
 
 import torch
@@ -25,7 +19,7 @@ class FeedForward(nn.Module):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(d_model, d_ff),
-            nn.GELU(),  # GELU instead of ReLU - better for transformers
+            nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(d_ff, d_model),
             nn.Dropout(dropout)
@@ -107,20 +101,20 @@ class TicTacToeTransformer(nn.Module):
         # STRONGER Policy head - more capacity for move selection
         self.policy_head = nn.Sequential(
             nn.Linear(d_model, d_model * 2),
-            nn.GELU(),
+            nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(d_model * 2, d_model),
-            nn.GELU(),
+            nn.ReLU(),
             nn.Linear(d_model, 1)
         )
 
         # Value head (global evaluation)
         self.value_head = nn.Sequential(
             nn.Linear(d_model, d_model),
-            nn.GELU(),
+            nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(d_model, d_model // 2),
-            nn.GELU(),
+            nn.ReLU(),
             nn.Linear(d_model // 2, 1),
             nn.Tanh()
         )
@@ -157,7 +151,7 @@ class TicTacToeTransformer(nn.Module):
             value: (batch, 1) - position evaluation in [-1, 1]
         """
         # Embed tokens
-        x = self.token_embed(board_state)  # (batch, 9, d_model)
+        x = self.token_embed(board_state)  
         x = self.pos_encode(x)
 
         attention_maps = []
@@ -170,12 +164,12 @@ class TicTacToeTransformer(nn.Module):
 
         x = self.final_norm(x)
 
-        # Policy: per-position logits
+        # Policy per-position logits
         policy_logits = self.policy_head(x).squeeze(-1)  # (batch, 9)
 
-        # CRITICAL: Mask illegal moves BEFORE softmax
+        #  Mask illegal moves BEFORE softmax
         illegal_mask = (board_state != 0)
-        policy_logits = policy_logits.masked_fill(illegal_mask, -1e9)
+        policy_logits = policy_logits.masked_fill(illegal_mask, float('-inf'))
 
         # Value: global evaluation
         pooled = x.mean(dim=1)  # Mean pooling
@@ -216,7 +210,7 @@ class TicTacToeTransformer(nn.Module):
             # Stochastic sampling
             probs = F.softmax(logits / temperature, dim=-1)
             
-            # Safety: if all probs are 0 (shouldn't happen), pick random legal move
+            #if all probs are 0 , pick random legal move
             if probs.sum() == 0:
                 legal_moves = (board_state.squeeze(0) == 0).nonzero(as_tuple=True)[0]
                 return legal_moves[torch.randint(len(legal_moves), (1,))].item()

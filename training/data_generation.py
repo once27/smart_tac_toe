@@ -15,11 +15,7 @@ from game.board import TicTacToeBoard, Player, GameResult
 from game.minimax import MinimaxAgent
 from config.model_config import TRAINING_CONFIG
 
-
-# ============================================================
 # DATA STRUCTURE
-# ============================================================
-
 @dataclass
 class TrainingSample:
     """Single training sample in canonical form"""
@@ -27,16 +23,11 @@ class TrainingSample:
     policy_target: np.ndarray   # (9,) - soft policy from minimax
     value_target: float         # [-1, 1] from current player POV
 
-
-# ============================================================
 # CANONICALIZATION - THE CORE FIX
-# ============================================================
 
 def canonicalize_board(board_state: np.ndarray, player: Player) -> np.ndarray:
     """
     Convert board so CURRENT PLAYER is always X.
-    
-    This is crucial: model sees consistent representation.
     Model always thinks it's X.
     
     Args:
@@ -79,9 +70,9 @@ def canonicalize_scores(
     return {move: -score for move, score in scores.items()}
 
 
-# ============================================================
+
 # DATA GENERATOR
-# ============================================================
+
 
 class GameDataGenerator:
     """Generate high-quality training data from minimax games"""
@@ -116,12 +107,8 @@ class GameDataGenerator:
         """
         Convert minimax scores into soft policy targets.
         
-        Uses Boltzmann distribution to create training targets.
-        Lower temperature = more peaked distribution.
-        
         Args:
             scores: Dict mapping moves to minimax values
-            temperature: Softmax temperature (from config if None)
         
         Returns:
             (9,) array with probability distribution
@@ -206,10 +193,7 @@ class GameDataGenerator:
                 player = step["player"]
                 scores = step["scores"]
                 
-                # CRITICAL FIX: Use minimax value of THIS POSITION, not game outcome
-                # The game outcome is affected by exploration moves, creating contradictory labels
-                # For example, empty board should always be 0.0 (draw), but if X wins due to
-                # O's exploration mistake, the old code would label it as +1.0
+                #  Use minimax value of THIS POSITION, not game outcome
                 
                 # Get the minimax value for the best move from this position
                 if player == Player.X:
@@ -251,9 +235,8 @@ class GameDataGenerator:
         return augmented_samples
 
 
-# ============================================================
-# DATA AUGMENTATION (OPTIONAL BUT RECOMMENDED)
-# ============================================================
+
+# DATA AUGMENTATION 
 
 def augment_with_symmetries(sample: TrainingSample) -> List[TrainingSample]:
     """
@@ -297,9 +280,7 @@ def augment_with_symmetries(sample: TrainingSample) -> List[TrainingSample]:
     return augmented
 
 
-# ============================================================
 # DISK STORAGE
-# ============================================================
 
 def save_samples(samples: List[TrainingSample], path: str):
     """Save samples to compressed numpy file"""
@@ -330,10 +311,7 @@ def load_samples(path: str):
     # This avoids duplicating data in memory
     return data
 
-
-# ============================================================
 # PYTORCH DATASET
-# ============================================================
 
 class TicTacToeDiskDataset(Dataset):
     """Memory-efficient dataset that loads from disk"""
@@ -431,7 +409,7 @@ def create_dataloaders(
         InMemoryDataset(train_board, train_policy, train_value),
         batch_size=batch_size,
         shuffle=True,
-        num_workers=0,  # Use 0 for Windows, 2-4 for Linux
+        num_workers=0,  
         pin_memory=True if torch.cuda.is_available() else False
     )
     

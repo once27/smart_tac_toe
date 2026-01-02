@@ -9,8 +9,6 @@ import torch.nn as nn
 class LearnedPositionalEncoding(nn.Module):
     """
     Learned positional embeddings.
-
-    Best choice for fixed-size inputs like Tic Tac Toe (9 positions).
     """
 
     def __init__(

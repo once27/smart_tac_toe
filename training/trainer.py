@@ -1,11 +1,5 @@
 """
-Trainer for Tic-Tac-Toe Transformer - FIXED VERSION
-
-Key improvements:
-1. Proper canonicalization during evaluation
-2. Learning rate scheduling
-3. Better gradient monitoring
-4. Early stopping logic
+Trainer for Tic-Tac-Toe Transformer 
 """
 
 import torch
@@ -211,12 +205,12 @@ class Trainer:
         print("Results as X (first player):")
         print(f"  Wins:   {results['X_wins']:3d}")
         print(f"  Draws:  {results['X_draws']:3d}")
-        print(f"  Losses: {results['X_losses']:3d} {'⚠️' if results['X_losses'] > 0 else '✓'}")
+        print(f"  Losses: {results['X_losses']:3d} {'' if results['X_losses'] > 0 else '✓'}")
         
         print(f"\nResults as O (second player):")
         print(f"  Wins:   {results['O_wins']:3d}")
         print(f"  Draws:  {results['O_draws']:3d}")
-        print(f"  Losses: {results['O_losses']:3d} {'⚠️' if results['O_losses'] > 0 else '✓'}")
+        print(f"  Losses: {results['O_losses']:3d} {'' if results['O_losses'] > 0 else '✓'}")
         
         total_losses = results['X_losses'] + results['O_losses']
         total_games = num_games * 2
@@ -228,7 +222,7 @@ class Trainer:
         if total_losses == 0:
             print("✓ PERFECT: Model never loses!")
         else:
-            print(f"⚠️  Model loses {loss_rate:.1%} of games")
+            print(f" Model loses {loss_rate:.1%} of games")
         
         print(f"{'='*70}\n")
         
@@ -238,7 +232,7 @@ class Trainer:
         """
         Play one game: model vs minimax.
         
-        CRITICAL: Must canonicalize board before passing to model!
+        Must canonicalize board before passing to model!
         """
         board = TicTacToeBoard()
         
@@ -264,7 +258,7 @@ class Trainer:
             
             # Make move
             if not board.make_move(move):
-                print(f"\n⚠️ ILLEGAL MOVE: {move}")
+                print(f"\n ILLEGAL MOVE: {move}")
                 print(f"Board: {board.state}")
                 print(f"Legal moves: {board.get_legal_moves()}")
                 raise ValueError("Model made illegal move!")
@@ -278,8 +272,6 @@ class Trainer:
     ) -> np.ndarray:
         """
         Convert board to model's perspective (always plays as X).
-        
-        This is CRITICAL for correct inference.
         """
         if current_player == Player.X:
             return board_state.copy()

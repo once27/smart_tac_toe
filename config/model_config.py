@@ -6,7 +6,7 @@ This ensures consistency across training, evaluation, and play.
 MODEL_CONFIG = {
     "d_model": 128,
     "n_heads": 4,
-    "n_layers": 2,  # Reduced from 3 - tic-tac-toe is simple
+    "n_layers": 2,  
     "d_ff": 256,
     "dropout": 0.1,
     "positional_encoding": "learned"  # or "spatial"
